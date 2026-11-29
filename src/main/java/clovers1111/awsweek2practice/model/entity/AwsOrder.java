@@ -12,6 +12,7 @@ import lombok.*;
 public class AwsOrder {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String orderId;
 
     @Column

@@ -1,17 +1,16 @@
 package clovers1111.awsweek2practice.order;
 
 import clovers1111.awsweek2practice.config.S3BucketProperties;
-import clovers1111.awsweek2practice.domain.OrderCreationRequest;
-import clovers1111.awsweek2practice.domain.S3OrderConfirmationResponse;
-import clovers1111.awsweek2practice.domain.S3OrderPresignedCreationResponse;
+import clovers1111.awsweek2practice.domain.*;
 import clovers1111.awsweek2practice.model.entity.AwsOrder;
 import clovers1111.awsweek2practice.repository.OrderRepository;
 import clovers1111.awsweek2practice.storage.S3StorageService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.services.s3.model.PutObjectResponse;
 
-import java.util.Optional;
+import java.io.IOException;
 import java.util.UUID;
 
 @Service
@@ -28,37 +27,35 @@ public class OrderCreationService {
     }
 
     @Transactional
-    public S3OrderConformationResponse checkS3Upload(String uuid) {
+    public OrderCreationResponse createOrderWithMultipart(MultipartFile mp, OrderCreationRequest orderRequest) throws IOException {
+        final AwsOrder order = awsOrderFrom(orderRequest);
 
-        // Check database first
+        final String orderId = orderRepository.saveAndFlush(order).getOrderId();
 
-        // Check s3
-        return s3StorageService.getHeadObjectFromKey(uuid)
-                .ifPresentOrElse(headObject -> {
-            new S3OrderConfirmationResponse()
-        })
+        s3StorageService.upload(mp, mp.getBytes().length, orderId);
+
+        order.setUploadStatus(S3UploadStatus.UPLOADED);
+
+        return OrderCreationResponse.from(orderId);
     }
 
     @Transactional
     public S3OrderPresignedCreationResponse createOrderWithPresigned(OrderCreationRequest orderCreationRequest) {
-        // Even though a collision is very rare, should probably be a shared library function to generate a new order number that is unique
-        final String uuid = UUID.randomUUID().toString();
-        final String s3UploadUrl = this.s3StorageService.generatePresignRequest(uuid, null).url();
+        final AwsOrder order = awsOrderFrom(orderCreationRequest);
 
+        final String orderId = orderRepository.saveAndFlush(order).getOrderId();
 
-        final AwsOrder order = AwsOrder.builder().orderId(uuid)
+        final String s3UploadUrl = this.s3StorageService.generatePresignRequest(orderId, null).url();
+
+        return S3OrderPresignedCreationResponse.from(s3UploadUrl, orderId);
+    }
+
+    private AwsOrder awsOrderFrom(OrderCreationRequest orderCreationRequest) {
+        return AwsOrder.builder()
                 .description(orderCreationRequest.description())
                 .bucket(s3BucketProperties.url())
+                .uploadStatus(S3UploadStatus.PENDING)
                 .build();
-
-
-        try {
-            this.orderRepository.save(order);
-        } catch (Exception e) {
-            // some failure occurred during order creation
-            // s3StorageService.revoke()
-        }
-
-        return S3OrderPresignedCreationResponse.from(s3UploadUrl, uuid);
     }
+
 }
