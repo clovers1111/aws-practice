@@ -96,6 +96,7 @@ public class S3StorageService {
 
     // Should really be its own domain object
     public Optional<HeadObjectResponse> getHeadObjectFromKey(String key) {
+
         final HeadObjectRequest headObjectRequest = HeadObjectRequest.builder()
                 .bucket(s3Bucket.url())
                 .key(key)

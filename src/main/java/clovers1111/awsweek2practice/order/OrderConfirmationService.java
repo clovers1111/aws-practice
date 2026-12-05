@@ -29,6 +29,7 @@ public class OrderConfirmationService {
         // Check database first
 
         // Check s3
+
         final Optional<HeadObjectResponse> headObject = s3StorageService.getHeadObjectFromKey(uuid);
 
         if (headObject.isPresent()) {
