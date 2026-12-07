@@ -1,15 +1,16 @@
 package clovers1111.awsweek2practice.order;
 
 import clovers1111.awsweek2practice.config.S3BucketProperties;
-import clovers1111.awsweek2practice.domain.OrderCreationRequest;
-import clovers1111.awsweek2practice.domain.S3OrderConfirmedResponse;
-import clovers1111.awsweek2practice.model.entity.Order;
+import clovers1111.awsweek2practice.domain.*;
+import clovers1111.awsweek2practice.model.entity.AwsOrder;
 import clovers1111.awsweek2practice.repository.OrderRepository;
 import clovers1111.awsweek2practice.storage.S3StorageService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import software.amazon.awssdk.services.s3.S3Client;
+import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.services.s3.model.PutObjectResponse;
 
+import java.io.IOException;
 import java.util.UUID;
 
 @Service
@@ -26,24 +27,35 @@ public class OrderCreationService {
     }
 
     @Transactional
-    public S3OrderConfirmedResponse createOrderWithPresigned(OrderCreationRequest orderCreationRequest) {
-        final String uuid = UUID.randomUUID().toString();
-        final String s3UploadUrl = this.s3StorageService.generatePresignRequest(uuid, null).url();
+    public OrderCreationResponse createOrderWithMultipart(MultipartFile mp, OrderCreationRequest orderRequest) throws IOException {
+        final AwsOrder order = awsOrderFrom(orderRequest);
 
+        final String orderId = orderRepository.saveAndFlush(order).getOrderId();
 
-        final Order order = Order.builder().orderId(null)
+        s3StorageService.upload(mp, mp.getBytes().length, orderId);
+
+        order.setUploadStatus(S3UploadStatus.UPLOADED);
+
+        return OrderCreationResponse.from(orderId);
+    }
+
+    @Transactional
+    public S3OrderPresignedCreationResponse createOrderWithPresigned(OrderCreationRequest orderCreationRequest) {
+        final AwsOrder order = awsOrderFrom(orderCreationRequest);
+
+        final String orderId = orderRepository.saveAndFlush(order).getOrderId();
+
+        final String s3UploadUrl = this.s3StorageService.generatePresignRequest(orderId, null).url();
+
+        return S3OrderPresignedCreationResponse.from(s3UploadUrl, orderId);
+    }
+
+    private AwsOrder awsOrderFrom(OrderCreationRequest orderCreationRequest) {
+        return AwsOrder.builder()
                 .description(orderCreationRequest.description())
                 .bucket(s3BucketProperties.url())
-                .key(uuid)
+                .uploadStatus(S3UploadStatus.PENDING)
                 .build();
-
-        try {
-            this.orderRepository.save(order);
-        } catch (Exception e) {
-            // some failure occurred during order creation
-            // s3StorageService.revoke()
-        }
-
-        return S3OrderConfirmedResponse.from(s3UploadUrl);
     }
+
 }
