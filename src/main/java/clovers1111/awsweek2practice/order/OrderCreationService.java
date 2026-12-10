@@ -19,11 +19,13 @@ public class OrderCreationService {
     private final OrderRepository orderRepository;
     private final S3StorageService s3StorageService;
     private final S3BucketProperties s3BucketProperties;
+    private final OrderPublisherService orderPublisherService;
 
-    public OrderCreationService(OrderRepository orderRepository, S3StorageService s3StorageService, S3BucketProperties s3BucketProperties) {
+    public OrderCreationService(OrderRepository orderRepository, S3StorageService s3StorageService, S3BucketProperties s3BucketProperties, OrderPublisherService orderPublisherService) {
         this.orderRepository = orderRepository;
         this.s3StorageService = s3StorageService;
         this.s3BucketProperties = s3BucketProperties;
+        this.orderPublisherService = orderPublisherService;
     }
 
     @Transactional
@@ -34,7 +36,9 @@ public class OrderCreationService {
 
         s3StorageService.upload(mp, mp.getBytes().length, orderId);
 
-        order.setUploadStatus(S3UploadStatus.UPLOADED);
+        order.setUploadStatus(S3UploadStatus.PENDING);
+
+        orderPublisherService.publishOrderCreation(orderId);
 
         return OrderCreationResponse.from(orderId);
     }
@@ -46,6 +50,8 @@ public class OrderCreationService {
         final String orderId = orderRepository.saveAndFlush(order).getOrderId();
 
         final String s3UploadUrl = this.s3StorageService.generatePresignRequest(orderId, null).url();
+
+        orderPublisherService.publishOrderCreation(orderId);
 
         return S3OrderPresignedCreationResponse.from(s3UploadUrl, orderId);
     }
