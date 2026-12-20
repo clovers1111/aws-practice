@@ -5,7 +5,7 @@ import clovers1111.awsweek2practice.domain.OrderCreationResponse;
 import clovers1111.awsweek2practice.domain.S3OrderPresignedCreationResponse;
 import clovers1111.awsweek2practice.domain.OrderCreationRequest;
 import clovers1111.awsweek2practice.order.OrderConfirmationService;
-import clovers1111.awsweek2practice.order.OrderCreationService;
+import clovers1111.awsweek2practice.order.OrderService;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -16,11 +16,11 @@ import java.io.IOException;
 @RequestMapping("/orders")
 class OrderController {
 
-    private final OrderCreationService orderCreationService;
+    private final OrderService orderCreationService;
 
     private final OrderConfirmationService orderConfirmationService;
 
-    public OrderController(OrderCreationService orderCreationService, OrderConfirmationService orderConfirmationService) {
+    public OrderController(OrderService orderCreationService, OrderConfirmationService orderConfirmationService) {
 
         this.orderCreationService = orderCreationService;
         this.orderConfirmationService = orderConfirmationService;
