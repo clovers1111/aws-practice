@@ -34,7 +34,7 @@ class OrderController {
 
     @GetMapping(path = "/check-order")
     public OrderConfirmationResponse checkOrderStatus(@RequestParam String order) {
-       return  orderConfirmationService.checkS3Upload(order);
+       return orderConfirmationService.checkS3Upload(order);
     }
 
     @PostMapping(path = "/create-with-file")

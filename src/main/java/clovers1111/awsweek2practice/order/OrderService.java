@@ -5,6 +5,7 @@ import clovers1111.awsweek2practice.domain.*;
 import clovers1111.awsweek2practice.model.entity.AwsOrder;
 import clovers1111.awsweek2practice.repository.OrderRepository;
 import clovers1111.awsweek2practice.storage.S3StorageService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -17,13 +18,13 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final S3StorageService s3StorageService;
     private final S3BucketProperties s3BucketProperties;
-    private final OrderEventService orderPublisherService;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
-    public OrderService(OrderRepository orderRepository, S3StorageService s3StorageService, S3BucketProperties s3BucketProperties, OrderEventService orderPublisherService) {
+    public OrderService(OrderRepository orderRepository, S3StorageService s3StorageService, S3BucketProperties s3BucketProperties, OrderEventService orderPublisherService, ApplicationEventPublisher applicationEventPublisher) {
         this.orderRepository = orderRepository;
         this.s3StorageService = s3StorageService;
         this.s3BucketProperties = s3BucketProperties;
-        this.orderPublisherService = orderPublisherService;
+        this.applicationEventPublisher = applicationEventPublisher;
     }
 
     @Transactional
@@ -37,7 +38,8 @@ public class OrderService {
 
         order.setUploadStatus(S3UploadStatus.PENDING);
 
-        orderPublisherService.publishOrder(order);
+        // I would appreciate it if these were side effects rather than hardcoded, but I don;t carr
+        applicationEventPublisher.publishEvent(order);
 
         return OrderCreationResponse.from(orderId);
     }
@@ -50,7 +52,7 @@ public class OrderService {
 
         final String s3UploadUrl = this.s3StorageService.generatePresignRequest(orderId, null).url();
 
-        orderPublisherService.publishOrder(order);
+        applicationEventPublisher.publishEvent(order);
 
         return S3OrderPresignedCreationResponse.from(s3UploadUrl, orderId);
     }
