@@ -1,9 +1,12 @@
 package clovers1111.awsweek2practice.order;
 
+import clovers1111.awsweek2practice.config.SnsOrderProperties;
 import clovers1111.awsweek2practice.config.SqsOrderProperties;
+import clovers1111.awsweek2practice.event.SnsProducerService;
 import clovers1111.awsweek2practice.event.SqsProducerService;
 import clovers1111.awsweek2practice.model.entity.AwsOrder;
 import io.awspring.cloud.sqs.annotation.SqsListener;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionalEventListener;
 import tools.jackson.databind.ObjectMapper;
@@ -15,29 +18,36 @@ import java.util.Map;
 public class OrderEventService implements OrderEventPublisher, OrderEventListener {
 
 
-    private final SqsOrderProperties sqsOrderProperties;
-    private final SqsProducerService sqsProducerService;
     private final OrderConfirmationService orderConfirmationService;
+    private final SnsProducerService snsProducerService;
+    private final SnsOrderProperties snsOrderProperties;
 
-    public OrderEventService(SqsOrderProperties sqsOrderProperties,
-                             SqsProducerService sqsProducerService,
-                             OrderConfirmationService orderConfirmationService) {
-        this.sqsOrderProperties = sqsOrderProperties;
-        this.sqsProducerService = sqsProducerService;
+    public OrderEventService(OrderConfirmationService orderConfirmationService,
+                             SnsProducerService snsProducerService,
+                             SnsOrderProperties snsOrderProperties) {
         this.orderConfirmationService = orderConfirmationService;
+        this.snsProducerService = snsProducerService;
+        this.snsOrderProperties = snsOrderProperties;
     }
 
 
     @TransactionalEventListener
     public void publishOrder(AwsOrder awsOrder) {
-        sqsProducerService.sendMessage(sqsOrderProperties.endpoint(), awsOrder.getOrderId());
+        snsProducerService.publish(snsOrderProperties.topic(), awsOrder.getOrderId());
     }
 
 
     @Override
-    @SqsListener("order-queue")
+    @SqsListener(value = "${aws.sqs.queue.order-finalize}")
     public void finalizeOrder(String orderId) {
         orderConfirmationService.finalizeOrder(orderId);
     }
+
+    @SqsListener(value = "${aws.sqs.queue.order-finalize}")
+    public void handleNotification(String orderId) {
+
+    }
+
+
     
 }

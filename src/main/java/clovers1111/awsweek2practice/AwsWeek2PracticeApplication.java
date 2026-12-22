@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 @SpringBootApplication
-@EnableConfigurationProperties({S3ClientProperties.class, S3BucketProperties.class, LocalProperties.class, SqsClientProperties.class, SqsOrderProperties.class})
+@EnableConfigurationProperties({S3ClientProperties.class, S3BucketProperties.class, LocalProperties.class, SqsClientProperties.class, SqsOrderProperties.class, SnsProperties.class, SnsOrderProperties.class})
 public class AwsWeek2PracticeApplication {
 
     public static void main(String[] args) {
