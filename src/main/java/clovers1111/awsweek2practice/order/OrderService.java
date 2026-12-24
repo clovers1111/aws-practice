@@ -5,25 +5,26 @@ import clovers1111.awsweek2practice.domain.*;
 import clovers1111.awsweek2practice.model.entity.AwsOrder;
 import clovers1111.awsweek2practice.repository.OrderRepository;
 import clovers1111.awsweek2practice.storage.S3StorageService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import software.amazon.awssdk.services.s3.model.PutObjectResponse;
 
 import java.io.IOException;
-import java.util.UUID;
 
 @Service
-public class OrderCreationService {
+public class OrderService {
 
     private final OrderRepository orderRepository;
     private final S3StorageService s3StorageService;
     private final S3BucketProperties s3BucketProperties;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
-    public OrderCreationService(OrderRepository orderRepository, S3StorageService s3StorageService, S3BucketProperties s3BucketProperties) {
+    public OrderService(OrderRepository orderRepository, S3StorageService s3StorageService, S3BucketProperties s3BucketProperties, OrderEventService orderPublisherService, ApplicationEventPublisher applicationEventPublisher) {
         this.orderRepository = orderRepository;
         this.s3StorageService = s3StorageService;
         this.s3BucketProperties = s3BucketProperties;
+        this.applicationEventPublisher = applicationEventPublisher;
     }
 
     @Transactional
@@ -32,9 +33,13 @@ public class OrderCreationService {
 
         final String orderId = orderRepository.saveAndFlush(order).getOrderId();
 
+        // This really should be abstracted, but this isn't being maintained.
         s3StorageService.upload(mp, mp.getBytes().length, orderId);
 
-        order.setUploadStatus(S3UploadStatus.UPLOADED);
+        order.setUploadStatus(S3UploadStatus.PENDING);
+
+        // I would appreciate it if these were side effects rather than hardcoded, but I don;t carr
+        applicationEventPublisher.publishEvent(order);
 
         return OrderCreationResponse.from(orderId);
     }
@@ -46,6 +51,8 @@ public class OrderCreationService {
         final String orderId = orderRepository.saveAndFlush(order).getOrderId();
 
         final String s3UploadUrl = this.s3StorageService.generatePresignRequest(orderId, null).url();
+
+        applicationEventPublisher.publishEvent(order);
 
         return S3OrderPresignedCreationResponse.from(s3UploadUrl, orderId);
     }

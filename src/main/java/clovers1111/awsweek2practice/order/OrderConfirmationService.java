@@ -13,7 +13,7 @@ import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import java.util.Optional;
 
 @Service
-public class OrderConfirmationService {
+public class OrderConfirmationService  {
 
     private final OrderRepository orderRepository;
     private final S3StorageService s3StorageService;
@@ -33,14 +33,16 @@ public class OrderConfirmationService {
         final Optional<HeadObjectResponse> headObject = s3StorageService.getHeadObjectFromKey(uuid);
 
         if (headObject.isPresent()) {
-            markOrderUploaded(uuid);
+            finalizeOrder(uuid);
             return OrderConfirmationResponse.UPLOADED();
         }
         return OrderConfirmationResponse.PENDING();
     }
 
+
     @Transactional
-    protected void markOrderUploaded(String uuid) {
+    // This is just hardcoded to mark as uploaded to test events.
+    protected void finalizeOrder(String uuid) {
         final AwsOrder order = orderRepository.findById(uuid)
                 .orElseThrow(EntityNotFoundException::new);
         order.setUploadStatus(S3UploadStatus.UPLOADED);
