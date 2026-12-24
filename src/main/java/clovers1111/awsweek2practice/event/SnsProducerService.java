@@ -1,18 +1,21 @@
 package clovers1111.awsweek2practice.event;
 
-import io.awspring.cloud.sns.core.SnsTemplate;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.services.sns.SnsClient;
+import software.amazon.awssdk.services.sns.model.PublishRequest;
 
 @Service
 public class SnsProducerService {
 
-    private final SnsTemplate snsTemplate;
+    private final SnsClient snsClient;
 
-    public SnsProducerService(SnsTemplate snsTemplate) {
-        this.snsTemplate = snsTemplate;
+    public SnsProducerService(SnsClient snsClient) {
+        this.snsClient = snsClient;
     }
 
-    public void publish(String topicArn, Object payload) {
-        snsTemplate.convertAndSend(topicArn, payload);
+    public void publish(String topic, String payload) {
+        final PublishRequest request = PublishRequest
+                .builder().message(payload).topicArn(topic).build();
+        snsClient.publish(request);
     }
 }

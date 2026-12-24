@@ -33,19 +33,19 @@ public class OrderEventService implements OrderEventPublisher, OrderEventListene
 
     @TransactionalEventListener
     public void publishOrder(AwsOrder awsOrder) {
-        snsProducerService.publish(snsOrderProperties.topic(), awsOrder.getOrderId());
+        snsProducerService.publish(snsOrderProperties.orderCreated(), awsOrder.getOrderId());
     }
 
 
     @Override
-    @SqsListener(value = "${aws.sqs.queue.order-finalize}")
+    @SqsListener(value = "${aws.sqs.queue.order-created}")
     public void finalizeOrder(String orderId) {
         orderConfirmationService.finalizeOrder(orderId);
     }
 
-    @SqsListener(value = "${aws.sqs.queue.order-finalize}")
+    @SqsListener(value = "${aws.sqs.queue.order-notification}")
     public void handleNotification(String orderId) {
-
+        // do notification stuff
     }
 
 
