@@ -43,7 +43,7 @@ public class OrderEventService implements OrderEventPublisher, OrderEventListene
         orderConfirmationService.finalizeOrder(orderId);
     }
 
-    @SqsListener(value = "${aws.sqs.queue.order-notification}")
+    @SqsListener(value = "${aws.sqs.queue.order-notifications}")
     public void handleNotification(String orderId) {
         // do notification stuff
     }
